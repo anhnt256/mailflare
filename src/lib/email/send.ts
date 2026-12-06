@@ -330,6 +330,9 @@ async function deliverEmail(env: CloudflareEnv, delivery: PreparedDelivery): Pro
 			return;
 		}
 		const error = err instanceof Error ? err.message : "Send failed";
+		// The failure is otherwise only visible in the browser's network response:
+		// log it server-side with the message id so it shows up in `docker logs`.
+		console.error("Failed to send message", { messageId, jobId, error });
 		await db.update(messages).set({ status: "failed" }).where(eq(messages.id, messageId));
 		await db
 			.update(outboundJobs)

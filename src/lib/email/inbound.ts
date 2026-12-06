@@ -385,12 +385,19 @@ export async function getMessageWithBodyForUser(env: CloudflareEnv, user: Sessio
 	const threadRequest = includeThread && message.threadId
 		? getMessageThreadForAnchor(env, { ...message, mailboxId: message.mailboxId, viewerId: user.id }, true)
 		: null;
-	const [scheduledJob, contactNames, attachments, unsubscribe, thread] = await Promise.all([
+	const [scheduledJob, failedJob, contactNames, attachments, unsubscribe, thread] = await Promise.all([
 		message.direction === "outbound" && message.status === "queued"
 			? db
 				.select({ scheduledAt: outboundJobs.scheduledAt })
 				.from(outboundJobs)
 				.where(and(eq(outboundJobs.messageId, messageId), eq(outboundJobs.status, "queued"), isNotNull(outboundJobs.scheduledAt)))
+				.limit(1)
+			: Promise.resolve([]),
+		message.direction === "outbound" && message.status === "failed"
+			? db
+				.select({ error: outboundJobs.error })
+				.from(outboundJobs)
+				.where(and(eq(outboundJobs.messageId, messageId), eq(outboundJobs.status, "failed")))
 				.limit(1)
 			: Promise.resolve([]),
 		threadRequest ? null : getMessageContactNames(env, message.userId, message.fromAddr, message.toAddr),
@@ -403,6 +410,7 @@ export async function getMessageWithBodyForUser(env: CloudflareEnv, user: Sessio
 	return {
 		message: {
 			...header,
+			sendError: failedJob[0]?.error ?? null,
 			...(thread ? { fromContactName: thread.anchor.fromContactName, toContactName: thread.anchor.toContactName } : contactNames),
 		},
 		body: { textBody: textBody ?? null, htmlBody: htmlBody ?? null },

@@ -1,6 +1,6 @@
 import { and, asc, eq, getTableColumns, inArray, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { messageAttachments, messages } from "@/db/schema";
+import { messageAttachments, messages, outboundJobs } from "@/db/schema";
 import { getContactCardMap } from "@/lib/contacts/service";
 import { getPartyDisplayName } from "@/lib/contacts/utils";
 import { getFirstEmailAddressEntry, normalizeEmailAddress } from "@/lib/email/address";
@@ -63,6 +63,25 @@ export async function getMessageThreadForAnchor(env: CloudflareEnv, message: Thr
 		: await db.select().from(messages).where(eq(messages.id, messageId)).limit(1);
 
 	const includesAnchor = rows.some((row) => row.id === messageId);
+	// A failed outbound message keeps its provider error on the outbound job;
+	// surface it so the thread can show the message as not sent, with the reason.
+	// Chunked like the attachment lookup: D1 caps a statement at 100 bound parameters.
+	const failedOutboundIds = rows
+		.filter((row) => row.direction === "outbound" && row.status === "failed")
+		.map((row) => row.id);
+	const sendErrorByMessage = new Map<string, string | null>();
+	for (let offset = 0; offset < failedOutboundIds.length; offset += 90) {
+		const chunkRows = await db
+			.select({ messageId: outboundJobs.messageId, error: outboundJobs.error })
+			.from(outboundJobs)
+			.where(and(
+				inArray(outboundJobs.messageId, failedOutboundIds.slice(offset, offset + 90)),
+				eq(outboundJobs.status, "failed"),
+			));
+		for (const row of chunkRows) {
+			if (row.messageId) sendErrorByMessage.set(row.messageId, row.error);
+		}
+	}
 	const enrichmentRows = summaryOnly && !includesAnchor ? [...rows, message] : rows;
 	const ids = enrichmentRows.map((row) => row.id);
 	const attachmentQuery = ids.length ? listThreadAttachments(db, ids) : null;
@@ -97,6 +116,7 @@ export async function getMessageThreadForAnchor(env: CloudflareEnv, message: Thr
 		anchor: enrich(message),
 		messages: rows.map((row) => ({
 			...withoutRawKey(row),
+			sendError: sendErrorByMessage.get(row.id) ?? null,
 			// The open message's body travels in the detail portion of the response.
 			...(row.id === messageId ? { textBody: null, htmlBody: null } : {}),
 			...(summaryOnly && row.id !== messageId ? { bodyDeferred: true } : {}),
