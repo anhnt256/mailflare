@@ -34,6 +34,7 @@ import { ThreadMessageActions } from "@/components/messages/thread-message-actio
 import { MessageUnsubscribeButton } from "@/components/messages/unsubscribe-button";
 import { MessageDetailsPopover } from "@/components/messages/message-details-panel";
 import { SenderCheckNotice } from "@/components/messages/sender-check-notice";
+import { MessageSendFailedNotice } from "@/components/messages/message-send-failed-notice";
 import { useMessageThread } from "@/components/messages/use-message-thread";
 import { useLatestMessagesFirst } from "@/components/messages/use-latest-messages-first";
 import { useMessageListVisibility } from "@/components/messages/message-list-visibility";
@@ -469,6 +470,10 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
             announce
             className="mb-4 px-4 sm:px-0 sm:pl-[var(--reader-indent,30px)] sm:pr-4"
           />
+
+          {message.direction === "outbound" && message.status === "failed" && (
+            <MessageSendFailedNotice error={message.sendError} className="px-4 sm:px-0 sm:pl-[var(--reader-indent,30px)] sm:pr-4" />
+          )}
 
           {scheduledAt && <div className="px-4 sm:px-0 sm:pl-[var(--reader-indent,30px)]"><ScheduledSendBanner messageId={message.id} scheduledAt={scheduledAt} onRescheduled={(next) => setData((current) => current ? { ...current, scheduledAt: next } : current)} /></div>}
           <div className="prose max-w-none px-4 text-neutral-900 sm:px-0 sm:pl-[var(--reader-indent,30px)]">
