@@ -17,6 +17,7 @@ import { ThreadMessageActions } from "./thread-message-actions";
 import { MessageDetailsPopover } from "./message-details-panel";
 import { SenderCheckBadge, SenderCheckNotice } from "./sender-check-notice";
 import { MessageOpenStatus } from "./message-open-status";
+import { MessageSendFailedNotice } from "./message-send-failed-notice";
 import { MessageFollowUpStatus } from "@/components/follow-ups/message-follow-up-status";
 import {
 	getConversationRecipients,
@@ -270,6 +271,9 @@ export function ConversationMessageCard({
 						onViewDetails={() => setDetailsOpen((open) => !open)}
 						className="mb-3 sm:ml-[var(--reader-indent,30px)]"
 					/>
+				)}
+				{outbound && message.status === "failed" && (
+					<MessageSendFailedNotice error={message.sendError} className="px-4 sm:px-0 sm:pl-[var(--reader-indent,30px)] sm:pr-6" />
 				)}
 				{expanded && !body && (
 					<div className="px-4 py-3" aria-busy={!deferredBody.failed}>
