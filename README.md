@@ -65,6 +65,13 @@ You need:
   - All accounts: Email Sending:Edit, DNS Settings:Edit, Email Routing Addresses:Edit
   - All zones: DNS Settings:Edit, Email Routing Rules:Edit, Zone Settings:Edit, DNS:Edit
 
+  Shortcut: [Create a Cloudflare API token for Mailflare](https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%225df633d6b41c42bcaf5b4a62b9d14b64%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22dc44f27f48ab405392a5f69fe822bd01%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22e4589eb09e63436686cd64252a3aebeb%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22c4df38be41c247b3b4b7702e76eadae0%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%2279b3ec0d10ce4148a8f8bdc0cc5f97f2%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%223030687196b94b638145a3953da2b699%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%224755a26eedb94da69e1066d98aa820be%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22c8fed203ed3043cba015a93ad1616f1f%22%2C%22type%22%3A%22read%22%7D%5D&name=mailflare-runtime) — it prefills the seven permissions above, plus Zone: Read.
+
+  1. Select the Cloudflare account that hosts your Mailflare Worker and manages your mail domains.
+  2. In the domain policy, change **All Domains** to **Specified Domains** and select the domains you want to connect.
+  3. Click **Review token**, then **Create token**.
+  4. Copy the token value without the `Bearer` prefix. Save it as the `CF_TOKEN` secret on the `mailflare` Worker under **Settings → Variables and Secrets**, then click **Deploy**.
+
 Steps:
 
 1. Click **Deploy to Cloudflare** above. Keep the app name `mailflare`, or the app breaks.
